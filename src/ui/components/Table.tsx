@@ -86,12 +86,12 @@ export function Table({ view, thinking, bubbles, shaking, targets, onTarget }: P
                 {p.name}
                 {isMe && p.name.toLowerCase() !== 'você' ? ' (você)' : ''}
               </span>
-              <span className="seat-tokens" data-anchor={p.id} aria-label={`${p.tokens} tokens`}>
+              <span className="seat-tokens" data-anchor={p.id} data-tut-key={isMe ? 'my-tokens' : undefined} aria-label={`${p.tokens} tokens`}>
                 <span className="coin" />
                 {p.tokens}
               </span>
             </span>
-            <span className="seat-cards">
+            <span className="seat-cards" data-tut-key={isMe ? 'hand' : undefined}>
               {p.influences.map((inf) => (
                 <CardView key={inf.cardId} character={inf.character} dead={inf.revealed} size={isMe ? 'md' : 'sm'} />
               ))}
@@ -106,11 +106,13 @@ export function Table({ view, thinking, bubbles, shaking, targets, onTarget }: P
           <div className="seat-pos" style={style} key={p.id}>
             <div className={shaking[p.id] ? 'shake' : ''} key={shaking[p.id] ?? 0}>
               {targetable ? (
-                <button type="button" className={cls} onClick={() => onTarget(p.id)}>
+                <button type="button" className={cls} data-tut-key={`target-${p.id}`} onClick={() => onTarget(p.id)}>
                   {body}
                 </button>
               ) : (
-                <div className={cls}>{body}</div>
+                <div className={cls} data-tut-key={`seat-${p.id}`}>
+                  {body}
+                </div>
               )}
             </div>
           </div>

@@ -8,6 +8,7 @@ interface Props {
   settings: Settings;
   onChange: (s: Settings) => void;
   onStart: () => void;
+  onTutorial: () => void;
   onRules: (tab: 'tutorial' | 'characters') => void;
 }
 
@@ -26,7 +27,7 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
   );
 }
 
-export function Menu({ settings, onChange, onStart, onRules }: Props) {
+export function Menu({ settings, onChange, onStart, onTutorial, onRules }: Props) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...settings, [k]: v });
   return (
     <main className="menu">
@@ -124,8 +125,8 @@ export function Menu({ settings, onChange, onStart, onRules }: Props) {
           ▶ {settings.intro ? 'ir para o PC' : 'npm run coup'}
         </button>
         <div className="btn-row">
-          <button type="button" className="btn" onClick={() => onRules('tutorial')}>
-            tutorial
+          <button type="button" className="btn" onClick={onTutorial}>
+            tutorial jogável
           </button>
           <button type="button" className="btn" onClick={() => onRules('characters')}>
             regras

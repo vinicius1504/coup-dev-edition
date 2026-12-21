@@ -10,8 +10,9 @@ import { Menu } from './components/Menu';
 import { Result } from './components/Result';
 import { Rules } from './components/Rules';
 import type { RulesTab } from './components/Rules';
+import { createTutorialGame } from '@/tutorial/script';
 
-type Screen = { kind: 'menu' } | { kind: 'rules'; tab: RulesTab } | { kind: 'intro'; config: GameConfig } | { kind: 'game'; config: GameConfig } | { kind: 'result'; state: GameState };
+type Screen = { kind: 'menu' } | { kind: 'rules'; tab: RulesTab } | { kind: 'intro'; config: GameConfig } | { kind: 'game'; config: GameConfig } | { kind: 'result'; state: GameState } | { kind: 'tutorial'; state: GameState };
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
@@ -33,7 +34,7 @@ export function App() {
 
   switch (screen.kind) {
     case 'menu':
-      return <Menu settings={settings} onChange={update} onStart={() => start(true)} onRules={(tab) => setScreen({ kind: 'rules', tab })} />;
+      return <Menu settings={settings} onChange={update} onStart={() => start(true)} onTutorial={() => setScreen({ kind: 'tutorial', state: createTutorialGame(settings.name) })} onRules={(tab) => setScreen({ kind: 'rules', tab })} />;
     case 'rules':
       return (
         <main className="rules-page">
@@ -54,6 +55,19 @@ export function App() {
           onToggleSound={() => update({ ...settings, sound: !settings.sound })}
           onFinish={finish}
           onQuit={() => setScreen({ kind: 'menu' })}
+        />
+      );
+    case 'tutorial':
+      return (
+        <Game
+          key="tutorial"
+          config={screen.state.config}
+          timer={false}
+          sound={settings.sound}
+          onToggleSound={() => update({ ...settings, sound: !settings.sound })}
+          onFinish={finish}
+          onQuit={() => setScreen({ kind: 'menu' })}
+          tutorial={{ initial: screen.state, onPlay: () => start(false) }}
         />
       );
     case 'result':

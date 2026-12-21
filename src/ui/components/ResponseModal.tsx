@@ -11,6 +11,8 @@ interface Props {
   legal: Command[];
   timer: boolean;
   onCommand: (c: Command) => void;
+  /** Dica do tutorial mostrada no topo do modal. */
+  coach?: React.ReactNode;
 }
 
 const TIMER_SECONDS = 10;
@@ -23,7 +25,7 @@ const REASONS = {
 } as const;
 
 /** Janela modal para as respostas do humano: desafio, bloqueio, perda de influência e Refactor. */
-export function ResponseModal({ view, legal, timer, onCommand }: Props) {
+export function ResponseModal({ view, legal, timer, onCommand, coach }: Props) {
   const ph = view.phase;
   const pa = view.pending;
   const me = view.viewer;
@@ -92,10 +94,10 @@ export function ResponseModal({ view, legal, timer, onCommand }: Props) {
           {iHold > 0 ? ` Você tem ${iHold} ${def.name} na mão.` : ''}
         </p>
         <div className="btn-row">
-          <button type="button" className="btn btn-danger" onClick={() => onCommand({ type: 'CHALLENGE', playerId: me })}>
+          <button type="button" className="btn btn-danger" data-tut-key="challenge" onClick={() => onCommand({ type: 'CHALLENGE', playerId: me })}>
             Desafiar: “Você não tem essa carta!”
           </button>
-          <button type="button" className="btn" onClick={() => onCommand(passCmd!)}>
+          <button type="button" className="btn" data-tut-key="pass" onClick={() => onCommand(passCmd!)}>
             Passar
           </button>
         </div>
@@ -117,6 +119,7 @@ export function ResponseModal({ view, legal, timer, onCommand }: Props) {
                 key={c}
                 type="button"
                 className="btn btn-action"
+                data-tut-key={`block-${c}`}
                 style={{ ['--c' as string]: CHARACTERS[c].color }}
                 onClick={() => onCommand({ type: 'BLOCK', playerId: me, character: c })}
               >
@@ -126,7 +129,7 @@ export function ResponseModal({ view, legal, timer, onCommand }: Props) {
               </button>
             );
           })}
-          <button type="button" className="btn" onClick={() => onCommand(passCmd!)}>
+          <button type="button" className="btn" data-tut-key="pass" onClick={() => onCommand(passCmd!)}>
             Não bloquear
           </button>
         </div>
@@ -139,13 +142,14 @@ export function ResponseModal({ view, legal, timer, onCommand }: Props) {
         <p>{REASONS[ph.reason]} Escolha qual carta revelar.</p>
         <div className="card-row">
           {hand.map((i) => (
+            <span key={i.cardId} className="tut-wrap" data-tut-key={`lose-${i.character}`}>
             <CardView
-              key={i.cardId}
               character={i.character}
               size="lg"
               onClick={() => onCommand({ type: 'LOSE_INFLUENCE', playerId: me, cardId: i.cardId })}
               label={`Revelar ${CHARACTERS[i.character!].name}`}
             />
+            </span>
           ))}
         </div>
       </>
@@ -182,6 +186,7 @@ export function ResponseModal({ view, legal, timer, onCommand }: Props) {
   return (
     <div className="modal-backdrop">
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1}>
+        {coach}
         <h2 className="modal-title">{title}</h2>
         {body}
         {timer && isWindow && (

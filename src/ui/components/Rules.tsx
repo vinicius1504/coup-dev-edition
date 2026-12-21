@@ -9,7 +9,7 @@ import { CardView } from './CardView';
 export type RulesTab = 'tutorial' | 'characters' | 'actions' | 'challenges' | 'ia';
 
 const TABS: [RulesTab, string][] = [
-  ['tutorial', 'tutorial'],
+  ['tutorial', 'como jogar'],
   ['characters', 'personagens'],
   ['actions', 'ações'],
   ['challenges', 'desafios'],

@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { currentActor, legalCommands, toView } from '@/engine';
 import type { Command, GameConfig, GameState, PlayerId } from '@/engine';
 import { playSfx } from '@/lib/sounds';
+import { TUTORIAL_STEPS, sameCommand } from '@/tutorial/script';
 import { useGame } from '../hooks/useGame';
 import { bubbleFor, describeNow } from '../text';
 import { ActionPanel } from './ActionPanel';
+import { Coach } from './Coach';
 import type { Choice } from './ActionPanel';
 import { DeckTracker } from './DeckTracker';
 import { EventLog } from './EventLog';
@@ -22,18 +24,44 @@ interface Props {
   onToggleSound: () => void;
   onFinish: (state: GameState) => void;
   onQuit: () => void;
+  /** Partida guiada: estado inicial combinado e roteiro de passos. */
+  tutorial?: { initial: GameState; onPlay: () => void };
 }
 
 const HUMAN: PlayerId = 'p0';
 
-export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit }: Props) {
+export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit, tutorial }: Props) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [fast, setFast] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [bubbles, setBubbles] = useState<Record<PlayerId, { text: string; key: number } | undefined>>({});
   const [shaking, setShaking] = useState<Record<PlayerId, number | undefined>>({});
   const [error, setError] = useState<string | null>(null);
-  const { state, batch, dispatch, thinking } = useGame(config, { paused: rulesOpen, fast });
+  const [step, setStep] = useState(0);
+  const stepRef = useRef(0);
+  const cur = tutorial ? TUTORIAL_STEPS[step] : undefined;
+  const goTo = (i: number) => {
+    stepRef.current = i;
+    setStep(i);
+  };
+  // avança o roteiro quando a engine aceita o comando esperado (do jogador ou do mentor)
+  const onApplied = useCallback((cmd: Command) => {
+    const st = TUTORIAL_STEPS[stepRef.current];
+    if (st && st.kind !== 'info' && sameCommand(cmd, st.cmd)) {
+      stepRef.current += 1;
+      setStep(stepRef.current);
+    }
+  }, []);
+  const botMove = useCallback(() => {
+    const st = TUTORIAL_STEPS[stepRef.current];
+    return st?.kind === 'bot' ? st.cmd : null;
+  }, []);
+  const { state, batch, dispatch, thinking } = useGame(
+    config,
+    tutorial
+      ? { paused: rulesOpen || cur?.kind !== 'bot', fast, initial: tutorial.initial, botMove, botDelay: 1700, onApplied }
+      : { paused: rulesOpen, fast },
+  );
 
   const view = useMemo(() => toView(state, HUMAN), [state]);
   const legal = useMemo(() => legalCommands(view), [view]);
@@ -77,12 +105,40 @@ export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit }: 
   }, [batch, fast]);
 
   useEffect(() => {
-    if (!over) return;
+    if (!over || tutorial) return;
     const t = setTimeout(() => onFinish(state), fast ? 300 : 1800);
     return () => clearTimeout(t);
-  }, [over, state, onFinish, fast]);
+  }, [over, state, onFinish, fast, tutorial]);
+
+  useEffect(() => setError(null), [step]);
+
+  // rola até o elemento destacado (no celular o botão pode estar fora da tela)
+  const focusKey = cur?.focus?.join('|') ?? '';
+  useEffect(() => {
+    if (!focusKey) return;
+    const t = setTimeout(() => {
+      const sel = focusKey
+        .split('|')
+        .map((k) => `[data-tut-key="${k}"]`)
+        .join(',');
+      const el = [...document.querySelectorAll<HTMLElement>(sel)].find((e) => e.offsetParent !== null);
+      el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 200);
+    return () => clearTimeout(t);
+  }, [focusKey, step, choice]);
 
   const send = (cmd: Command) => {
+    if (cur) {
+      if (cur.kind !== 'you') {
+        setError(cur.kind === 'info' ? 'Leia a dica e clique em “próximo”.' : 'Aguarde o mentor.bot.');
+        return;
+      }
+      if (!sameCommand(cmd, cur.cmd)) {
+        setChoice(null);
+        setError(cur.wrong);
+        return;
+      }
+    }
     setChoice(null);
     setError(dispatch(cmd));
   };
@@ -91,6 +147,16 @@ export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit }: 
     choice && myMove
       ? legal.flatMap((c) => (c.type === 'ACTION' && c.action === choice.action && !!c.viaPrompt === choice.viaPrompt && c.target ? [c.target] : []))
       : [];
+
+  const coach = (compact = false) =>
+    tutorial && (
+      <Coach view={view} step={step} compact={compact} error={error} onNext={() => goTo(step + 1)} onPlay={tutorial.onPlay} onQuit={onQuit} />
+    );
+  // passo do jogador dentro do modal de resposta: a dica vai junto do modal
+  const modalCoach = !!tutorial && cur?.kind === 'you' && myMove && view.phase.kind !== 'action';
+  const focusCss = cur?.focus?.length
+    ? `${cur.focus.map((k) => `[data-tut-key="${k}"]`).join(',')}{outline:3px solid var(--accent);outline-offset:3px;animation:tut-pulse 1s steps(2) infinite;position:relative;z-index:6}`
+    : '';
 
   let status: string;
   if (over) status = `${name((view.phase as { winner: PlayerId }).winner)} venceu.`;
@@ -132,11 +198,12 @@ export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit }: 
             }}
           />
           <div className="dock">
+            {!modalCoach && coach()}
             <div className="now" aria-live="polite">
               <p className="now-main">{now.main}</p>
               {now.detail && <p className="now-detail">{now.detail}</p>}
             </div>
-            {error && (
+            {error && !tutorial && (
               <p className="error" role="alert">
                 {error}
               </p>
@@ -161,15 +228,18 @@ export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit }: 
         </main>
         <aside className="game-side">
           <h2 className="side-title">~/baralho</h2>
-          <DeckTracker view={view} />
+          <div data-tut-key="tracker">
+            <DeckTracker view={view} />
+          </div>
           <h2 className="side-title">~/log</h2>
           <EventLog log={view.log} name={name} />
         </aside>
       </div>
 
-      {myMove && view.phase.kind !== 'action' && !rulesOpen && (
-        <ResponseModal key={state.nextEventSeq} view={view} legal={legal} timer={timer} onCommand={send} />
+      {myMove && view.phase.kind !== 'action' && !rulesOpen && cur?.kind !== 'info' && (
+        <ResponseModal key={state.nextEventSeq} view={view} legal={legal} timer={timer && !tutorial} onCommand={send} coach={modalCoach ? coach(true) : undefined} />
       )}
+      {focusCss && <style>{focusCss}</style>}
       <TokenFlights batch={batch} />
       {rulesOpen && (
         <div className="modal-backdrop modal-solid">

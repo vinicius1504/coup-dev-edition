@@ -49,7 +49,7 @@ export function ActionPanel({ view, legal, choice, onChoice, onCommand }: Props)
         </p>
         <div className="btn-row">
           {targets.map((c) => (
-            <button key={c.target} type="button" className="btn btn-danger" onClick={() => onCommand(c)}>
+            <button key={c.target} type="button" className="btn btn-danger" data-tut-key={`target-${c.target}`} onClick={() => onCommand(c)}>
               {name(c.target!)}
             </button>
           ))}
@@ -72,6 +72,7 @@ export function ActionPanel({ view, legal, choice, onChoice, onCommand }: Props)
         key={action + String(viaPrompt)}
         type="button"
         className="btn btn-action"
+        data-tut-key={`act-${action}`}
         style={color ? { ['--c' as string]: color } : undefined}
         disabled={!can(action, viaPrompt)}
         onClick={() => pickAction(action, viaPrompt)}
