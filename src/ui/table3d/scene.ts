@@ -30,11 +30,11 @@ interface Options {
   reducedMotion: boolean;
 }
 
-/** Quantos pixels da tela viram 1 pixel renderizado. */
-const PIXEL = 2;
-const TABLE_VOX = 17;
+const TABLE_VOX = 24;
 const VOX = 0.2;
-const MONITOR_R = 3.0;
+const MONITOR_R = 4.25;
+/** Distância do centro até as cartas de cada jogador. */
+const CARD_R = 3.0;
 const CARD_W = 0.62;
 const CARD_D = 0.86;
 const CARD_T = 0.03;
@@ -233,20 +233,21 @@ function drawFace(g: CanvasRenderingContext2D, face: Face, accent: string, tick:
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, reducedMotion }: Options): TableScene {
-  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'low-power' });
-  renderer.setPixelRatio(1);
+  // resolução cheia, com antialiasing (sem o filtro de pixels grandes)
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#07090d');
-  scene.fog = new THREE.Fog('#07090d', 11, 24);
+  scene.fog = new THREE.Fog('#07090d', 15, 32);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
   const lookAt = new THREE.Vector3(0, 0, 0.2);
-  const camBase = new THREE.Vector3(0, 6.3, 7.3);
+  const camBase = new THREE.Vector3(0, 8.4, 9.6);
 
   scene.add(new THREE.AmbientLight('#7d8cc0', 1.9));
   scene.add(new THREE.HemisphereLight('#a8bcff', '#20140a', 0.9));
-  const lamp = new THREE.PointLight('#ffd7a0', 45, 16, 2);
-  lamp.position.set(0, 5, 0);
+  const lamp = new THREE.PointLight('#ffd7a0', 80, 22, 2);
+  lamp.position.set(0, 6.4, 0);
   scene.add(lamp);
   const key = new THREE.DirectionalLight('#ffffff', 0.7);
   key.position.set(3, 9, 7);
@@ -311,16 +312,16 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
   scene.add(floor);
 
   const shade = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.35, 0.9, 0.45, 8, 1, true)), keep(new THREE.MeshLambertMaterial({ color: '#232733', side: THREE.DoubleSide, flatShading: true })));
-  shade.position.set(0, 5.4, 0);
+  shade.position.set(0, 6.8, 0);
   const bulb = new THREE.Mesh(keep(new THREE.BoxGeometry(0.3, 0.12, 0.3)), keep(new THREE.MeshBasicMaterial({ color: '#ffe2b0' })));
-  bulb.position.set(0, 5.2, 0);
+  bulb.position.set(0, 6.6, 0);
   const cord = new THREE.Mesh(keep(new THREE.BoxGeometry(0.04, 4, 0.04)), keep(new THREE.MeshBasicMaterial({ color: '#111' })));
-  cord.position.set(0, 7.6, 0);
+  cord.position.set(0, 9.0, 0);
   scene.add(shade, bulb, cord);
 
   // tesouro: rack de servidor com LEDs piscando
   const rack = voxMesh(rackVoxels(), 0.1);
-  rack.position.set(0.75, 0, -0.15);
+  rack.position.set(1.1, 0, -0.2);
   scene.add(rack);
   const leds: THREE.Mesh[] = [];
   const ledOn = keep(new THREE.MeshBasicMaterial({ color: '#39ff14' }));
@@ -328,13 +329,13 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
   const ledGeo = keep(new THREE.BoxGeometry(0.05, 0.05, 0.02));
   for (let i = 0; i < 8; i++) {
     const led = new THREE.Mesh(ledGeo, ledOff);
-    led.position.set(0.75 + (i % 2 ? 0.13 : -0.13), 0.15 + Math.floor(i / 2) * 0.2, -0.15 + 0.31);
+    led.position.set(1.1 + (i % 2 ? 0.13 : -0.13), 0.15 + Math.floor(i / 2) * 0.2, -0.2 + 0.31);
     leds.push(led);
     scene.add(led);
   }
 
   const deck = new THREE.Group();
-  deck.position.set(-0.65, 0, 0.05);
+  deck.position.set(-1.0, 0, 0.05);
   deck.rotation.y = 0.12;
   scene.add(deck);
   let deckCount = -1;
@@ -354,7 +355,7 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
   const cardPlace = (seat: Seat, j: number, m: number) => {
     const scale = seat.human ? 1.3 : 1;
     const gap = (CARD_W + 0.1) * scale;
-    const radius = seat.human ? 2.05 : 2.0;
+    const radius = seat.human ? CARD_R + 0.15 : CARD_R;
     const p = seat.radial.clone().multiplyScalar(radius).addScaledVector(seat.side, (j - (m - 1) / 2) * gap);
     p.y = CARD_T / 2 + 0.002;
     // carta do jogador com o topo para o centro; dos outros, com o topo para o dono
@@ -384,7 +385,7 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
       const ringMat = keep(new THREE.MeshBasicMaterial({ color: '#39ff14', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.rotation.x = -Math.PI / 2;
-      ring.position.copy(radial).multiplyScalar(human ? 2.75 : MONITOR_R);
+      ring.position.copy(radial).multiplyScalar(human ? CARD_R + 1.0 : MONITOR_R);
       ring.position.y = 0.012;
       scene.add(ring);
       const chips = new THREE.Group();
@@ -406,7 +407,7 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
         monitor.add(body);
         monitor.position.copy(radial).multiplyScalar(MONITOR_R);
         // vira um pouco para o lado do jogador, para o rosto aparecer mesmo nos assentos laterais
-        monitor.lookAt(0, 0, 2.6);
+        monitor.lookAt(0, 0, 3.6);
         monitor.traverse((o) => (o.userData.playerId = p.id));
         scene.add(monitor);
         seat.monitor = monitor;
@@ -472,7 +473,7 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
       const chip = new THREE.Mesh(chipGeo, [chipEdge, chipMat, chipMat]);
       const pos = seat.radial
         .clone()
-        .multiplyScalar(seat.human ? 2.05 : 2.0)
+        .multiplyScalar(seat.human ? CARD_R + 0.15 : CARD_R)
         .addScaledVector(seat.side, start + stack * 0.3)
         .addScaledVector(seat.radial, (stack % 2) * 0.12);
       chip.position.set(pos.x, 0.025 + (i % 5) * 0.052, pos.z);
@@ -495,7 +496,7 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
 
   const arrowPoint = (id: PlayerId) => {
     const s = seats.get(id);
-    return s ? s.radial.clone().multiplyScalar(s.human ? 2.6 : 2.55).setY(0.04) : null;
+    return s ? s.radial.clone().multiplyScalar(s.human ? CARD_R + 0.55 : CARD_R + 0.5).setY(0.04) : null;
   };
 
   function syncArrows(view: GameView): void {
@@ -544,7 +545,7 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
     ring.rotation.x = -Math.PI / 2;
     ring.scale.setScalar(0.75);
     group.add(mesh, ring);
-    group.position.copy(seat.radial).multiplyScalar(seat.human ? 1.25 : 1.35);
+    group.position.copy(seat.radial).multiplyScalar(seat.human ? 1.75 : 1.95);
     group.position.y = 0.02;
     scene.add(group);
     seat.holo = { group, material, ring, kind, start: now() };
@@ -557,14 +558,14 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
 
   // ── HTML por cima ──
   const anchorWorld = (k: string): THREE.Vector3 | null => {
-    if (k === 'treasury') return new THREE.Vector3(0.75, 1.15, -0.15);
+    if (k === 'treasury') return new THREE.Vector3(1.1, 1.15, -0.2);
     if (k === 'hand') {
       const s = data && seats.get(data.view.viewer);
-      return s ? s.radial.clone().multiplyScalar(2.05) : null;
+      return s ? s.radial.clone().multiplyScalar(CARD_R + 0.15) : null;
     }
     const s = seats.get(k);
     if (!s) return null;
-    return s.human ? s.radial.clone().multiplyScalar(3.3).setY(0) : s.radial.clone().multiplyScalar(MONITOR_R).setY(1.5);
+    return s.human ? s.radial.clone().multiplyScalar(CARD_R + 1.45).setY(0) : s.radial.clone().multiplyScalar(MONITOR_R).setY(1.5);
   };
 
   const tmp = new THREE.Vector3();
@@ -609,12 +610,12 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
   const resize = () => {
     width = host.clientWidth;
     height = host.clientHeight;
-    renderer.setSize(Math.max(1, Math.floor(width / PIXEL)), Math.max(1, Math.floor(height / PIXEL)), false);
+    renderer.setSize(Math.max(1, width), Math.max(1, height), false);
     camera.aspect = width / Math.max(1, height);
     // em telas estreitas a câmera recua para a mesa inteira caber
     const k = Math.min(1.7, Math.max(1, 1.12 / camera.aspect));
     // em retrato a mesa sobraria no alto: mira um pouco mais ao fundo
-    lookAt.z = camera.aspect < 1 ? -0.55 : 0.2;
+    lookAt.z = camera.aspect < 1 ? -0.8 : 0.3;
     camera.position.copy(lookAt).add(camBase.clone().sub(lookAt).multiplyScalar(k));
     camera.updateProjectionMatrix();
   };
@@ -652,7 +653,7 @@ export function mountTable(cv: HTMLCanvasElement, host: HTMLElement, { onPick, r
     camera.position.y += Math.sin(t / 3300) * 0.05 * sway;
     camera.lookAt(lookAt);
 
-    lamp.intensity = 45 + Math.sin(t / 900) * 1.5 * sway;
+    lamp.intensity = 80 + Math.sin(t / 900) * 1.5 * sway;
     leds.forEach((l, i) => (l.material = Math.sin(t / (180 + i * 37) + i * 2) > 0.2 ? ledOn : ledOff));
 
     const view = data?.view;

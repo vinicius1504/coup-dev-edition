@@ -619,8 +619,8 @@ button.seat { cursor: crosshair; }
 .coach-error { margin: 0; color: var(--gold); font-size: 13px; }
 
 /* ───────── mesa 3D ───────── */
-.t3d { position: relative; flex: none; height: clamp(500px, calc(100vh - 410px), 640px); margin: 12px; border: 2px solid var(--line); overflow: hidden; background: #07090d; }
-.t3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: manipulation; }
+.t3d { position: relative; flex: none; height: clamp(540px, calc(100vh - 360px), 760px); margin: 12px; border: 2px solid var(--line); overflow: hidden; background: #07090d; }
+.t3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
 .t3d-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--dim); }
 .t3d-overlay { position: absolute; inset: 0; pointer-events: none; }
 .t3d-anchor { position: absolute; left: 0; top: 0; visibility: hidden; }
@@ -654,7 +654,7 @@ button.t3d-label { pointer-events: auto; cursor: crosshair; }
 .t3d-chip { position: absolute; transform: translate(-50%, -100%); font-size: 11px; color: var(--dim); white-space: nowrap; padding: 0 4px; background: rgba(7, 9, 13, 0.7); }
 .t3d-deck { position: absolute; left: 10px; top: 8px; font-size: 11px; color: var(--dim); }
 @media (max-width: 720px) {
-  .t3d { margin: 8px; height: 460px; }
+  .t3d { margin: 8px; height: 520px; }
   .t3d-label { padding: 2px 6px; gap: 6px; font-size: 12px; }
   .t3d-name { max-width: 76px; }
 }
