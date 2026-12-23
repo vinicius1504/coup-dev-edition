@@ -107,6 +107,18 @@ export function Menu({ settings, onChange, onStart, onTutorial, onRules }: Props
           </div>
           <div className="cell">
             <Segmented
+              label="mesa"
+              value={settings.table}
+              options={[
+                ['3d', '3D voxel'],
+                ['2d', '2D'],
+              ]}
+              onChange={(v) => set('table', v)}
+            />
+            <p className="hint">{settings.table === '3d' ? 'Monitores com rosto e personagens em holograma. Volta para 2D se o aparelho não tiver WebGL.' : 'A mesa plana original, mais leve.'}</p>
+          </div>
+          <div className="cell">
+            <Segmented
               label="baralho"
               value={settings.deck}
               options={[

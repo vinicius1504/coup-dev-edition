@@ -15,6 +15,7 @@ import { EventLog } from './EventLog';
 import { ResponseModal } from './ResponseModal';
 import { Rules } from './Rules';
 import { Table } from './Table';
+import { Table3D } from './Table3D';
 import { TokenFlights } from './TokenFlights';
 
 interface Props {
@@ -24,13 +25,15 @@ interface Props {
   onToggleSound: () => void;
   onFinish: (state: GameState) => void;
   onQuit: () => void;
+  /** Mesa em voxel 3D (com volta automática para a 2D). */
+  table3d?: boolean;
   /** Partida guiada: estado inicial combinado e roteiro de passos. */
   tutorial?: { initial: GameState; onPlay: () => void };
 }
 
 const HUMAN: PlayerId = 'p0';
 
-export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit, tutorial }: Props) {
+export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit, table3d, tutorial }: Props) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [fast, setFast] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
@@ -158,6 +161,18 @@ export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit, tu
     ? `${cur.focus.map((k) => `[data-tut-key="${k}"]`).join(',')}{outline:3px solid var(--accent);outline-offset:3px;animation:tut-pulse 1s steps(2) infinite;position:relative;z-index:6}`
     : '';
 
+  const tableProps = {
+    view,
+    thinking,
+    bubbles,
+    shaking,
+    targets,
+    onTarget: (id: PlayerId) => {
+      const cmd = legal.find((c) => c.type === 'ACTION' && c.action === choice?.action && !!c.viaPrompt === choice?.viaPrompt && c.target === id);
+      if (cmd) send(cmd);
+    },
+  };
+
   let status: string;
   if (over) status = `${name((view.phase as { winner: PlayerId }).winner)} venceu.`;
   else if (myMove) status = 'Sua vez.';
@@ -186,17 +201,7 @@ export function Game({ config, timer, sound, onToggleSound, onFinish, onQuit, tu
 
       <div className="game-body">
         <main className="game-main">
-          <Table
-            view={view}
-            thinking={thinking}
-            bubbles={bubbles}
-            shaking={shaking}
-            targets={targets}
-            onTarget={(id) => {
-              const cmd = legal.find((c) => c.type === 'ACTION' && c.action === choice?.action && !!c.viaPrompt === choice?.viaPrompt && c.target === id);
-              if (cmd) send(cmd);
-            }}
-          />
+          {table3d ? <Table3D {...tableProps} batch={batch} /> : <Table {...tableProps} />}
           <div className="dock">
             {!modalCoach && coach()}
             <div className="now" aria-live="polite">

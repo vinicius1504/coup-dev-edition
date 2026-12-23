@@ -617,3 +617,44 @@ button.seat { cursor: crosshair; }
   [data-tut-key], .coach-do { animation: none !important; }
 }
 .coach-error { margin: 0; color: var(--gold); font-size: 13px; }
+
+/* ───────── mesa 3D ───────── */
+.t3d { position: relative; flex: none; height: clamp(500px, calc(100vh - 410px), 640px); margin: 12px; border: 2px solid var(--line); overflow: hidden; background: #07090d; }
+.t3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: manipulation; }
+.t3d-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--dim); }
+.t3d-overlay { position: absolute; inset: 0; pointer-events: none; }
+.t3d-anchor { position: absolute; left: 0; top: 0; visibility: hidden; }
+.t3d-label {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  background: rgba(17, 23, 34, 0.88);
+  border: 2px solid var(--line);
+  box-shadow: 3px 3px 0 #000;
+  white-space: nowrap;
+  font: inherit;
+  color: inherit;
+}
+.t3d-label.is-me { bottom: auto; top: 0; transform: translate(-50%, -50%); }
+button.t3d-label { pointer-events: auto; cursor: crosshair; }
+.t3d-label.is-active { border-color: var(--accent); }
+.t3d-label.is-active .t3d-name { color: var(--accent); }
+.t3d-label.is-responding { border-color: #7fd4ff; }
+.t3d-label.is-out { opacity: 0.5; }
+.t3d-label.is-target { border-color: var(--danger); animation: blink 0.8s steps(2) infinite; }
+.t3d-name { color: #fff; font-weight: 700; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.t3d-status { font-size: 11px; color: var(--dim); }
+.t3d-label .seat-badge { bottom: auto; top: -11px; right: -8px; }
+.t3d-anchor.t3d-hand { position: absolute; }
+.t3d-chip { position: absolute; transform: translate(-50%, -100%); font-size: 11px; color: var(--dim); white-space: nowrap; padding: 0 4px; background: rgba(7, 9, 13, 0.7); }
+.t3d-deck { position: absolute; left: 10px; top: 8px; font-size: 11px; color: var(--dim); }
+@media (max-width: 720px) {
+  .t3d { margin: 8px; height: 460px; }
+  .t3d-label { padding: 2px 6px; gap: 6px; font-size: 12px; }
+  .t3d-name { max-width: 76px; }
+}

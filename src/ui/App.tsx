@@ -55,6 +55,7 @@ export function App() {
           onToggleSound={() => update({ ...settings, sound: !settings.sound })}
           onFinish={finish}
           onQuit={() => setScreen({ kind: 'menu' })}
+          table3d={settings.table === '3d'}
         />
       );
     case 'tutorial':
@@ -67,6 +68,7 @@ export function App() {
           onToggleSound={() => update({ ...settings, sound: !settings.sound })}
           onFinish={finish}
           onQuit={() => setScreen({ kind: 'menu' })}
+          table3d={settings.table === '3d'}
           tutorial={{ initial: screen.state, onPlay: () => start(false) }}
         />
       );

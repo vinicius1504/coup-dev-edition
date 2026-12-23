@@ -13,9 +13,11 @@ export interface Settings {
   sound: boolean;
   /** Mostra a abertura (andar até o PC) antes da partida. */
   intro: boolean;
+  /** Mesa em voxel 3D ou a mesa 2D original. */
+  table: '3d' | '2d';
 }
 
-export const DEFAULT_SETTINGS: Settings = { name: 'você', bots: 3, difficulty: 'medium', iaMode: 'balanced', deck: 'classic', timer: false, sound: true, intro: true };
+export const DEFAULT_SETTINGS: Settings = { name: 'você', bots: 3, difficulty: 'medium', iaMode: 'balanced', deck: 'classic', timer: false, sound: true, intro: true, table: '3d' };
 
 const KEY = 'coup-dev-edition:settings:v1';
 const BOT_NAMES = ['root', 'segfault', 'nullptr', 'sudo', 'grep'];
@@ -30,6 +32,7 @@ export function loadSettings(): Settings {
     if (!['easy', 'medium', 'hard', 'mixed'].includes(s.difficulty)) s.difficulty = 'medium';
     if (s.iaMode !== 'chaos') s.iaMode = 'balanced';
     if (s.deck !== 'scaled') s.deck = 'classic';
+    if (s.table !== '2d') s.table = '3d';
     s.name = String(s.name).slice(0, 12) || DEFAULT_SETTINGS.name;
     return s;
   } catch {
